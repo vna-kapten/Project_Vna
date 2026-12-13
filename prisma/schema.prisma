@@ -1,0 +1,122 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String        @id @default(uuid())
+  email         String        @unique
+  passwordHash  String
+  name          String
+  role          String        @default("fotografer")
+  avatarUrl     String?
+  isActive      Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  sessions      Session[]
+  photoSessions PhotoSession[]
+  photos        Photo[]
+  logs          ActivityLog[]
+  @@index([email])
+  @@index([role])
+}
+
+model Session {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String
+  device     String?
+  ipAddress  String?
+  userAgent  String?
+  lastSeen   DateTime @default(now())
+  expiresAt  DateTime
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  @@index([userId])
+  @@index([isActive, lastSeen])
+}
+
+model PhotoSession {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ratio       String
+  mode        String   @default("normal")
+  lens        String   @default("wide")
+  hdr         Boolean  @default(false)
+  mirror      Boolean  @default(false)
+  filterFair  String   @default("natural")
+  startedAt   DateTime @default(now())
+  endedAt     DateTime?
+  slotCount   Int      @default(0)
+  status      String   @default("active")
+  photos      Photo[]
+  @@index([userId])
+}
+
+model Photo {
+  id              String       @id @default(uuid())
+  sessionId       String
+  session         PhotoSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slotNumber      Int
+  fileUrl         String
+  fileName        String
+  fileSize        BigInt?
+  width           Int?
+  height          Int?
+  ratio           String
+  isOriginal      Boolean      @default(true)
+  filterApplied   String?
+  iso             Int?
+  exposureSeconds Decimal?     @db.Decimal(5, 2)
+  lens            String?
+  mode            String?
+  capturedAt      DateTime
+  uploadedAt      DateTime     @default(now())
+  sentAt          DateTime?
+  timezone        String       @default("Asia/Jakarta")
+  metadata        Json?
+  @@unique([sessionId, slotNumber])
+  @@index([userId])
+  @@index([sessionId])
+  @@index([capturedAt])
+}
+
+model ActivityLog {
+  id        BigInt   @id @default(autoincrement())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  detail    Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model ChatMessage {
+  id        BigInt   @id @default(autoincrement())
+  userId    String
+  role      String
+  content   String
+  createdAt DateTime @default(now())
+  @@index([userId])
+}
+
+model Preset {
+  id        String   @id @default(uuid())
+  name      String
+  type      String   @default("fair")
+  values    Json
+  story     String?
+  createdBy String?
+  isPublic  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
