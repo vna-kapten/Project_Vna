@@ -2,10 +2,41 @@
 
 import { useRouter } from "next/navigation";
 import { useCameraStore } from "@/lib/store";
+import { useState } from "react";
 
 export default function SetupPage() {
   const router = useRouter();
   const state = useCameraStore();
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function startSession() {
+    setError("");
+    setLoading(true);
+    try {
+      const response = await fetch("/api/sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ratio: state.ratio, mode: state.mode, lens: state.lens })
+      });
+      if (response.ok) {
+        const result = await response.json();
+        state.setPhotoSessionId(result.session.id);
+        state.lockRatio();
+      } else if (response.status === 401) {
+        state.setPhotoSessionId(null);
+      } else {
+        const result = await response.json();
+        setError(result.error || "Sesi tidak dapat dibuat.");
+        return;
+      }
+      router.push("/camera");
+    } catch {
+      setError("Tidak dapat menghubungi server. Periksa koneksi lalu coba lagi.");
+    } finally {
+      setLoading(false);
+    }
+  }
   return (
     <main className="mx-auto min-h-screen max-w-xl px-5 py-8">
       <p className="text-lime text-xs tracking-[0.25em]">SETUP SESI</p>
@@ -44,7 +75,8 @@ export default function SetupPage() {
         </div>
       </section>
 
-      <button onClick={() => router.push("/camera")} className="mt-9 w-full rounded-full bg-lime py-4 font-bold text-ink">Mulai Sesi</button>
+      {error && <p className="mt-4 text-sm text-red-300">{error}</p>}
+      <button onClick={() => void startSession()} disabled={loading} className="mt-9 w-full rounded-full bg-lime py-4 font-bold text-ink disabled:opacity-50">{loading ? "Menyiapkan sesi…" : "Mulai Sesi"}</button>
     </main>
   );
 }

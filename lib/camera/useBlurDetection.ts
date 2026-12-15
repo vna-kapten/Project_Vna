@@ -10,14 +10,21 @@ export function useBlurDetection() {
     if (!context) return;
     const { width, height } = canvas;
     const pixels = context.getImageData(0, 0, width, height).data;
-    let previous = 0;
+    let laplacian = 0;
     let sum = 0;
     let count = 0;
-    for (let i = 4; i < pixels.length; i += 4) {
-      const gray = pixels[i] * 0.299 + pixels[i + 1] * 0.587 + pixels[i + 2] * 0.114;
-      sum += Math.abs(gray - previous);
-      previous = gray;
-      count++;
+    const gray = new Float32Array(width * height);
+    for (let i = 0; i < gray.length; i += 1) {
+      const pixel = i * 4;
+      gray[i] = pixels[pixel] * 0.299 + pixels[pixel + 1] * 0.587 + pixels[pixel + 2] * 0.114;
+    }
+    for (let y = 1; y < height - 1; y += 1) {
+      for (let x = 1; x < width - 1; x += 1) {
+        const center = y * width + x;
+        laplacian = Math.abs(4 * gray[center] - gray[center - 1] - gray[center + 1] - gray[center - width] - gray[center + width]);
+        sum += laplacian;
+        count += 1;
+      }
     }
     setStatus(sum / count > 18 ? "FOKUS" : "BLUR");
   }, []);

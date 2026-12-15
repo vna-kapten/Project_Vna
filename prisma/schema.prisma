@@ -73,6 +73,7 @@ model Photo {
   height          Int?
   ratio           String
   isOriginal      Boolean      @default(true)
+  isFavorite      Boolean      @default(false)
   filterApplied   String?
   iso             Int?
   exposureSeconds Decimal?     @db.Decimal(5, 2)
